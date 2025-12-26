@@ -1,27 +1,55 @@
-# Stripe One-Time Payment Backend (Node.js + Express + MongoDB)
+# Stripe Payments Backend (Node.js + Express + MongoDB)
 
+## Overview
 
-------------------------------------------------------------------------
+This backend supports **two Stripe payment flows**:
+
+1. **Stripe Checkout (Hosted Page)**
+2. **Custom Payment Form (Stripe Payment Intents + Elements)**
+
+Both flows are **webhook-driven**, **idempotent**, and **production-safe**.
+
+If you trust frontend redirects or skip webhooks, your payment system is trash. This one isn’t.
+
+---
 
 ## Tech Stack
 
--   Node.js
--   Express
--   TypeScript
--   MongoDB + Mongoose
--   Stripe API
+- Node.js
+- Express
+- TypeScript
+- MongoDB + Mongoose
+- Stripe API
 
-------------------------------------------------------------------------
+---
 
-## Payment Flow (High Level)
+## Payment Flows
 
-1.  Frontend calls backend `/payments/checkout`
-2.  Backend creates **Stripe Checkout Session**
-3.  User is redirected to Stripe Checkout
-4.  User completes payment (or closes browser)
-5.  Stripe sends `checkout.session.completed` webhook
-6.  Backend verifies webhook signature
-7.  Payment status is updated safely in DB (idempotent)
+### 1. Checkout Session (Hosted UI)
+
+1. Frontend calls `POST /payments/checkout`
+2. Backend creates Stripe Checkout Session
+3. User completes payment on Stripe
+4. Stripe sends `checkout.session.completed`
+5. Webhook verifies signature
+6. DB status updates `pending → paid`
+
+---
+
+### 2. Custom Payment Intent (Stripe Elements)
+
+1. Frontend calls `POST /payments/create-payment-intent`
+2. Backend creates PaymentIntent
+3. Backend returns `clientSecret`
+4. Frontend confirms payment via Stripe Elements
+5. Stripe sends `payment_intent.succeeded`
+6. Webhook verifies signature
+7. DB status updates `pending → paid`
+
+**Webhooks are the single source of truth.**  
+Frontend success ≠ payment success.
+
+---
 
 ------------------------------------------------------------------------
 

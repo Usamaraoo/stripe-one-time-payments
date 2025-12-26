@@ -2,6 +2,34 @@ import stripe from "./stripe.client";
 import { PaymentRepository } from "./payment.repository";
 
 export const PaymentService = {
+
+    async createPaymentIntent(userId: string, amount: number) {
+        // 1. Create Payment Intent
+        const paymentIntent = await stripe.paymentIntents.create({
+            amount,
+            currency: "usd",
+            automatic_payment_methods: {
+                enabled: true,
+            },
+            metadata: {
+                userId,
+            },
+        });
+
+        // 2. Store Payment Intent in database
+        await PaymentRepository.create({
+            userId,
+            amount,
+            stripePaymentIntentId: paymentIntent.id,
+            status: "pending",
+        });
+
+        return {
+            clientSecret: paymentIntent.client_secret,
+            paymentIntentId: paymentIntent.id,
+        };
+    },
+
     async createCheckout(userId: string, amount: number) {
         // 1. Create Checkout Session ONLY
         const session = await stripe.checkout.sessions.create({

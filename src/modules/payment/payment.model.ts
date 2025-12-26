@@ -9,11 +9,10 @@ export const PaymentSchema = new Schema(
       index: true
     },
 
-    // stripePaymentIntentId: {
-    //   type: String,
-    //   required: true,
-    //   unique: true
-    // },
+    stripePaymentIntentId: {
+      type: String,
+      unique: true
+    },
 
     stripeCheckoutSessionId: {
       type: String,

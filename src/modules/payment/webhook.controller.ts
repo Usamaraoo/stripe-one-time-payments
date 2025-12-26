@@ -12,22 +12,39 @@ export const stripeWebhook = async (req: Request, res: Response) => {
       sig,
       process.env.STRIPE_WEBHOOK_SECRET!
     );
-    // console.log('webhook', event)
-
+    console.log('webhook', event);
   } catch (err: any) {
     return res.status(400).send(err.message);
   }
 
-  if (event.type !== "checkout.session.completed") {
+  // Handle Payment Intent (custom form)
+  if (event.type === "payment_intent.succeeded") {
+    const paymentIntent = event.data.object as any;
+    const payment = await PaymentRepository.findByIntentId(paymentIntent.payment_intent);
+    if (!payment) {
+      console.error("Payment not found for intent:", paymentIntent.payment_intent);
+      return res.status(404).end();
+    }
+
+    await PaymentRepository.markPaid(payment, event.id);
     return res.json({ received: true });
   }
 
-  const session = event.data.object as any;
-  const sessionId = session.id;
-  const payment = await PaymentRepository.findByIntentId(sessionId);
-  if (!payment) return res.status(404).end();
+  // Handle Checkout Session (existing flow)
+  if (event.type === "checkout.session.completed") {
+    const session = event.data.object as any;
+    const sessionId = session.id;
+    const payment = await PaymentRepository.findBySessionId(sessionId);
+    
+    if (!payment) {
+      console.error("Payment not found for session:", sessionId);
+      return res.status(404).end();
+    }
+console.log('payment', payment);
+    await PaymentRepository.markPaid(payment, event.id);
+    return res.json({ received: true });
+  }
 
-  await PaymentRepository.markPaid(payment, event.id);
-
+  // Ignore other event types
   res.json({ received: true });
 };
